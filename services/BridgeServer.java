@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * BridgeServer — provides a JSON API for the Antigravity Frontend.
+ * BridgeServer — provides a JSON API for the FreshDrop Frontend.
  * 
  * This allows the HTML/JS frontend to communicate with the Java Services
  * (OrderService, StockService) directly.
@@ -123,7 +123,7 @@ public class BridgeServer {
                         }
                         
                         // Terminal Reflection
-                        System.out.println("\n[ANTIGRAVITY] ⚡ WEB ORDER RECEIVED");
+                        System.out.println("\n[FRESHDROP] ⚡ WEB ORDER RECEIVED");
                         System.out.println("   ID       : " + saved.getOrderId());
                         System.out.println("   RECEIVER : " + name);
                         System.out.println("   CARGO    : " + drink.getDrinkName() + " x" + qty);
@@ -146,7 +146,7 @@ public class BridgeServer {
         server.setExecutor(null);
         server.start();
         
-        System.out.println("\n[BRIDGE] Antigravity Web Interface Sector Active");
+        System.out.println("\n[BRIDGE] FreshDrop Web Interface Sector Active");
         System.out.println("   LOCAL LINK: http://localhost:" + port + "/");
         
         try {

@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------
-# Antigravity Drink Distribution System — Mombasa Branch
+# FreshDrop Drink Distribution System — Mombasa Branch
 # -----------------------------------------------------------------------------
 
 # --- Configuration ---
@@ -29,7 +29,7 @@ compile:
 client:
 	@$(JAVA) -cp $(CP) clients.MombasaClient
 
-# Run the Antigravity Web Bridge
+# Run the FreshDrop Web Bridge
 bridge: compile
 	@$(JAVA) -cp $(CP) services.BridgeServer
 

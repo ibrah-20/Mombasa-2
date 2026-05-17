@@ -1,10 +1,10 @@
-# Antigravity Research Station — Mombasa Distribution Branch
+# FreshDrop Research Station — Mombasa Distribution Branch
 
-Welcome to the **Mombasa Branch** of the Antigravity Drink Distribution System. This project features a high-fidelity, industrial-scientific web interface synchronized with a Java RMI backend.
+Welcome to the **Mombasa Branch** of the FreshDrop Drink Distribution System. This project features a high-fidelity, industrial-scientific web interface synchronized with a Java RMI backend.
 
 ## Project Structure
 - `clients/` - Mombasa client and base logic.
-- `services/` - Data-access layers and the Antigravity Web Bridge.
+- `services/` - Data-access layers and the FreshDrop Web Bridge.
 - `models/` - Shared data objects (Drink, Stock, Order, Customer).
 - `rmi/` - RMI Interface definitions.
 - `database/` - JDBC connection pooler.
@@ -37,7 +37,7 @@ make server
 ```
 
 ### 3. Launch the Mombasa Branch
-This will start the console client and the **Antigravity Web Interface**.
+This will start the console client and the **FreshDrop Web Interface**.
 ```bash
 make client
 ```

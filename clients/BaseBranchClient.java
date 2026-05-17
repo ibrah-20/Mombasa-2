@@ -44,7 +44,7 @@ public abstract class BaseBranchClient {
             bridge = new services.BridgeServer(branchName);
             bridge.start();
         } catch (Exception e) {
-            System.err.println("⚠  Failed to start Antigravity Web Bridge: " + e.getMessage());
+            System.err.println("⚠  Failed to start FreshDrop Web Bridge: " + e.getMessage());
         }
     }
 

@@ -1,5 +1,5 @@
 -- -----------------------------------------------------------------------------
--- Database Schema for Antigravity Drink Distribution System
+-- Database Schema for FreshDrop Drink Distribution System
 -- -----------------------------------------------------------------------------
 
 CREATE DATABASE IF NOT EXISTS drink_distribution;
