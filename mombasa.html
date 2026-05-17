@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DrinkFlow — Mombasa Branch</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0c0e;
+    --surface: #111418;
+    --surface2: #181c22;
+    --surface3: #1e242c;
+    --border: rgba(255,255,255,0.07);
+    --border-active: rgba(255,195,0,0.4);
+    --gold: #ffc300;
+    --gold2: #e6a800;
+    --gold-dim: rgba(255,195,0,0.12);
+    --red: #ff4b4b;
+    --red-dim: rgba(255,75,75,0.12);
+    --green: #2ecc71;
+    --green-dim: rgba(46,204,113,0.12);
+    --blue: #3b9eff;
+    --blue-dim: rgba(59,158,255,0.12);
+    --text: #f0f0f0;
+    --text-muted: #777;
+    --text-dim: #aaa;
+    --hq-connected: #2ecc71;
+    --hq-disconnected: #ff4b4b;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100vh;
+    overflow: hidden;
+  }
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── NOISE TEXTURE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.5;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,12,14,0.95);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+  }
+
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .brand-logo {
+    width: 32px; height: 32px;
+    background: var(--gold);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Instrument Serif', serif;
+    color: #000;
+    font-size: 18px; font-weight: 700;
+  }
+  .brand-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 18px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .brand-name span { color: var(--gold); }
+
+  .topbar-center {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 1.5px;
+  }
+  .branch-pill {
+    background: var(--gold-dim);
+    border: 1px solid var(--border-active);
+    color: var(--gold);
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 10px; letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .topbar-right {
+    display: flex; align-items: center; gap: 16px;
+  }
+
+  .hq-status {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11px; letter-spacing: 0.5px;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .hq-status:hover { border-color: var(--border-active); }
+  .hq-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--hq-disconnected);
+    box-shadow: 0 0 6px var(--hq-disconnected);
+    transition: all 0.3s;
+    animation: pulse-dot 2s infinite;
+  }
+  .hq-dot.connected {
+    background: var(--hq-connected);
+    box-shadow: 0 0 6px var(--hq-connected);
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .hq-label { color: var(--text-dim); }
+
+  .time-display {
+    font-size: 12px; color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── LAYOUT ── */
+  .app-layout {
+    display: flex; flex: 1; min-height: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    display: flex; flex-direction: column;
+    position: sticky; top: 60px;
+    height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    padding: 0 12px; margin-bottom: 24px;
+  }
+  .nav-section-label {
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text-muted); padding: 0 8px; margin-bottom: 8px;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    border: 1px solid transparent;
+    margin-bottom: 2px;
+    user-select: none;
+  }
+  .nav-item:hover {
+    color: var(--text);
+    background: var(--surface2);
+  }
+  .nav-item.active {
+    color: var(--gold);
+    background: var(--gold-dim);
+    border-color: var(--border-active);
+  }
+  .nav-icon {
+    font-size: 16px; width: 20px; text-align: center;
+  }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--red);
+    color: #fff;
+    font-size: 9px; padding: 1px 5px;
+    border-radius: 10px; min-width: 16px; text-align: center;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .sidebar-user {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px; color: var(--text-muted);
+  }
+  .user-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--gold-dim);
+    border: 1px solid var(--border-active);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold); font-size: 12px;
+  }
+
+  /* ── MAIN CONTENT ── */
+  .main {
+    flex: 1; overflow-y: auto;
+    padding: 28px;
+  }
+
+  /* ── PAGE SECTIONS ── */
+  .page { display: none; animation: fadeIn 0.2s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── PAGE HEADER ── */
+  .page-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px; font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  .page-subtitle {
+    font-size: 12px; color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 18px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-gold {
+    background: var(--gold);
+    color: #000;
+    border-color: var(--gold);
+  }
+  .btn-gold:hover { background: var(--gold2); }
+  .btn-outline {
+    background: transparent;
+    color: var(--text-dim);
+    border-color: var(--border);
+  }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-danger {
+    background: var(--red-dim);
+    color: var(--red);
+    border-color: rgba(255,75,75,0.3);
+  }
+  .btn-danger:hover { background: var(--red); color: #fff; }
+  .btn-hq {
+    background: var(--blue-dim);
+    color: var(--blue);
+    border-color: rgba(59,158,255,0.3);
+  }
+  .btn-hq:hover { background: var(--blue); color: #fff; }
+  .btn-sm { padding: 5px 12px; font-size: 11px; }
+
+  /* ── STAT CARDS ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: border-color 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent, var(--gold));
+    opacity: 0.6;
+  }
+  .stat-card:hover { border-color: var(--border-active); }
+  .stat-label {
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 10px;
+  }
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-sub {
+    font-size: 11px; color: var(--text-muted); margin-top: 6px;
+  }
+  .stat-icon {
+    position: absolute; right: 16px; top: 16px;
+    font-size: 24px; opacity: 0.15;
+  }
+
+  /* ── TABLES ── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .table-header {
+    padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700; color: var(--text);
+  }
+  table {
+    width: 100%; border-collapse: collapse;
+  }
+  th {
+    padding: 11px 20px;
+    text-align: left;
+    font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+  td {
+    padding: 12px 20px;
+    font-size: 12px; color: var(--text-dim);
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.015); color: var(--text); }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px; border-radius: 10px;
+    font-size: 10px; font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+  .badge-ok { background: var(--green-dim); color: var(--green); }
+  .badge-low { background: var(--red-dim); color: var(--red); }
+  .badge-warn { background: rgba(255,195,0,0.12); color: var(--gold); }
+  .badge-pending { background: var(--blue-dim); color: var(--blue); }
+
+  /* ── FORMS ── */
+  .form-group { margin-bottom: 18px; }
+  .form-label {
+    display: block; font-size: 10px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--text-muted);
+    margin-bottom: 7px;
+  }
+  .form-control {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12.5px;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .form-control:focus { border-color: var(--gold); }
+  .form-control::placeholder { color: var(--text-muted); }
+  select.form-control option { background: var(--surface2); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 520px; max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px; font-weight: 700;
+  }
+  .modal-close {
+    background: none; border: none;
+    color: var(--text-muted); font-size: 20px;
+    cursor: pointer; line-height: 1;
+    transition: color 0.15s;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 24px; }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 10px; justify-content: flex-end;
+  }
+
+  /* ── HQ CONNECT MODAL ── */
+  .hq-modal .modal-header {
+    background: linear-gradient(135deg, rgba(59,158,255,0.1), transparent);
+    border-bottom-color: rgba(59,158,255,0.2);
+  }
+  .hq-connect-status {
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid;
+    margin-bottom: 16px;
+    font-size: 12px;
+  }
+  .hq-connect-status.idle { border-color: var(--border); color: var(--text-muted); }
+  .hq-connect-status.connecting { border-color: rgba(59,158,255,0.4); background: var(--blue-dim); color: var(--blue); }
+  .hq-connect-status.success { border-color: rgba(46,204,113,0.4); background: var(--green-dim); color: var(--green); }
+  .hq-connect-status.error { border-color: rgba(255,75,75,0.4); background: var(--red-dim); color: var(--red); }
+
+  .log-terminal {
+    background: #060809;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    font-size: 11px; line-height: 1.7;
+    color: #5a9a5a;
+    min-height: 120px;
+    max-height: 200px;
+    overflow-y: auto;
+    font-family: 'DM Mono', monospace;
+  }
+  .log-line { margin-bottom: 2px; }
+  .log-time { color: #3d5a3d; }
+  .log-err { color: var(--red); }
+  .log-ok { color: var(--green); }
+  .log-info { color: var(--blue); }
+
+  /* ── ORDER RECEIPT ── */
+  .receipt {
+    background: #0e1012;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    font-size: 12px;
+  }
+  .receipt-header {
+    text-align: center; margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .receipt-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 20px; color: var(--gold);
+    margin-bottom: 4px;
+  }
+  .receipt-row {
+    display: flex; justify-content: space-between;
+    padding: 4px 0; color: var(--text-dim);
+    border-bottom: 1px solid rgba(255,255,255,0.02);
+  }
+  .receipt-row.total {
+    color: var(--text); font-weight: 600;
+    border-top: 1px dashed var(--border);
+    padding-top: 12px; margin-top: 8px;
+    font-size: 14px;
+  }
+  .receipt-success {
+    text-align: center; padding: 12px;
+    color: var(--green);
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 700;
+  }
+
+  /* ── RESTOCK REQUEST (HQ only) ── */
+  .restock-banner {
+    background: linear-gradient(135deg, rgba(59,158,255,0.08), rgba(59,158,255,0.02));
+    border: 1px solid rgba(59,158,255,0.2);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 20px;
+  }
+  .restock-icon { font-size: 24px; }
+  .restock-text h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700;
+    color: var(--blue); margin-bottom: 3px;
+  }
+  .restock-text p { font-size: 11px; color: var(--text-muted); }
+
+  /* ── ALERTS ── */
+  .alert {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 12px; margin-bottom: 16px;
+    border: 1px solid;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .alert-warn { background: rgba(255,195,0,0.07); border-color: rgba(255,195,0,0.3); color: var(--gold); }
+  .alert-danger { background: var(--red-dim); border-color: rgba(255,75,75,0.3); color: var(--red); }
+  .alert-success { background: var(--green-dim); border-color: rgba(46,204,113,0.3); color: var(--green); }
+  .alert-info { background: var(--blue-dim); border-color: rgba(59,158,255,0.3); color: var(--blue); }
+
+  /* ── STOCK METER ── */
+  .stock-bar {
+    width: 80px; height: 5px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px; overflow: hidden;
+  }
+  .stock-fill {
+    height: 100%; border-radius: 10px;
+    transition: width 0.5s ease;
+  }
+
+  /* ── REPORTS ── */
+  .report-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .report-card:hover {
+    border-color: var(--border-active);
+    background: var(--surface2);
+  }
+  .report-card-left { display: flex; align-items: center; gap: 14px; }
+  .report-icon-box {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .report-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700; color: var(--text);
+    margin-bottom: 3px;
+  }
+  .report-desc { font-size: 11px; color: var(--text-muted); }
+
+  /* TOOLTIP */
+  .tooltip { position: relative; }
+  .tooltip::after {
+    content: attr(data-tip);
+    position: absolute; bottom: calc(100% + 6px); left: 50%;
+    transform: translateX(-50%);
+    background: #222; color: var(--text);
+    padding: 4px 8px; border-radius: 5px;
+    font-size: 10px; white-space: nowrap;
+    pointer-events: none; opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .tooltip:hover::after { opacity: 1; }
+
+  /* ── DASHBOARD ACTIVITY FEED ── */
+  .activity-feed {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .activity-item {
+    padding: 12px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    display: flex; align-items: center; gap: 12px;
+    font-size: 12px; color: var(--text-dim);
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .activity-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .activity-time { margin-left: auto; color: var(--text-muted); font-size: 10px; }
+
+  /* ── GRID LAYOUT ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  @media (max-width: 900px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+  }
+
+  /* ── SKELETON LOADER ── */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface2) 25%, var(--surface3) 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 4px;
+  }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+  /* ── TOAST ── */
+  #toast-container {
+    position: fixed; bottom: 24px; right: 24px; z-index: 300;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 12px;
+    min-width: 240px;
+    animation: toastIn 0.3s ease;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  .toast.success { border-color: rgba(46,204,113,0.4); }
+  .toast.error { border-color: rgba(255,75,75,0.4); }
+  .toast.info { border-color: rgba(59,158,255,0.4); }
+
+  /* ── SEPARATOR ── */
+  .sep { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* Step indicator for order */
+  .order-steps {
+    display: flex; align-items: center; gap: 0;
+    margin-bottom: 28px;
+  }
+  .order-step {
+    flex: 1; text-align: center;
+    position: relative;
+  }
+  .order-step::after {
+    content: '';
+    position: absolute; top: 14px; left: 50%; right: -50%;
+    height: 1px; background: var(--border);
+    z-index: 0;
+  }
+  .order-step:last-child::after { display: none; }
+  .step-circle {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--text-muted);
+    margin: 0 auto 6px; position: relative; z-index: 1;
+    transition: all 0.3s;
+  }
+  .order-step.done .step-circle {
+    background: var(--green); border-color: var(--green);
+    color: #fff;
+  }
+  .order-step.active .step-circle {
+    background: var(--gold); border-color: var(--gold);
+    color: #000; font-weight: 700;
+  }
+  .step-label { font-size: 10px; color: var(--text-muted); letter-spacing: 0.5px; }
+  .order-step.active .step-label { color: var(--gold); }
+
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">D</div>
+    <div class="brand-name">Drink<span>Flow</span></div>
+  </div>
+
+  <div class="topbar-center">
+    <span class="branch-pill">🏪 Mombasa Branch</span>
+    <span style="color:var(--border)">→</span>
+    <span style="font-size:10px">Reports to Nairobi HQ</span>
+  </div>
+
+  <div class="topbar-right">
+    <div class="hq-status" onclick="openHQModal()" id="hqStatusBtn">
+      <div class="hq-dot" id="hqDot"></div>
+      <span class="hq-label" id="hqLabel">HQ: Not Connected</span>
+    </div>
+    <div class="time-display" id="clockDisplay">--:--:--</div>
+  </div>
+</header>
+
+<!-- LAYOUT -->
+<div class="app-layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="nav-section">
+      <div class="nav-section-label">Operations</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)">
+        <span class="nav-icon">⬡</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('orders',this)">
+        <span class="nav-icon">🧾</span> Place Order
+      </div>
+      <div class="nav-item" onclick="showPage('stock',this)">
+        <span class="nav-icon">📦</span> Stock Levels
+        <span class="nav-badge" id="lowStockBadge" style="display:none">!</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">HQ Reports</div>
+      <div class="nav-item" onclick="showPage('reports',this)">
+        <span class="nav-icon">📊</span> Reports
+      </div>
+      <div class="nav-item" onclick="showPage('restock',this)">
+        <span class="nav-icon">🔄</span> Restock Request
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">System</div>
+      <div class="nav-item" onclick="showPage('customers',this)">
+        <span class="nav-icon">👤</span> Customers
+      </div>
+      <div class="nav-item" onclick="openHQModal()">
+        <span class="nav-icon">🔗</span> HQ Connection
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="showPage('profile', this)" style="cursor:pointer">
+        <div class="user-avatar">KI</div>
+        <div>
+          <div style="color:var(--text);font-size:12px">Koech Ibrahim</div>
+          <div style="font-size:10px">Branch Operator</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ═══════════ DASHBOARD ═══════════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-subtitle">Mombasa Branch — Live Operations Overview</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="refreshDashboard()">↺ Refresh</button>
+      </div>
+
+      <div class="stats-grid" id="dashStats">
+        <div class="stat-card" style="--accent:var(--gold)">
+          <div class="stat-icon">🧾</div>
+          <div class="stat-label">Today's Orders</div>
+          <div class="stat-value" id="stat-orders">0</div>
+          <div class="stat-sub" id="stat-orders-sub">No orders today</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--green)">
+          <div class="stat-icon">💰</div>
+          <div class="stat-label">Today's Revenue</div>
+          <div class="stat-value" id="stat-revenue">Ksh 0</div>
+          <div class="stat-sub" id="stat-revenue-sub">—</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--blue)">
+          <div class="stat-icon">📦</div>
+          <div class="stat-label">SKUs In Stock</div>
+          <div class="stat-value" id="stat-sku">0</div>
+          <div class="stat-sub" id="stat-sku-sub">Loading...</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--red)">
+          <div class="stat-icon">⚠️</div>
+          <div class="stat-label">Low Stock Items</div>
+          <div class="stat-value" id="stat-low">0</div>
+          <div class="stat-sub">Need restock from HQ</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Recent Orders -->
+        <div class="table-wrap">
+          <div class="table-header">
+            <div class="table-title">Recent Orders</div>
+            <button class="btn btn-outline btn-sm" onclick="showPage('orders', document.querySelector('[onclick*=orders]'))">+ New Order</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Order #</th><th>Customer</th><th>Drink</th><th>Total</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="recentOrdersBody">
+              <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">No orders yet today</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Activity Feed -->
+        <div class="activity-feed">
+          <div class="table-header">
+            <div class="table-title">Activity Log</div>
+          </div>
+          <div id="activityFeed">
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--blue)"></div>
+              System started — Mombasa Branch
+              <div class="activity-time" id="startTime"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Low Stock Alert -->
+      <div id="lowStockAlert" style="display:none;margin-top:20px">
+        <div class="alert alert-danger">
+          ⚠️ <strong>Low Stock Alert:</strong> <span id="lowStockItems"></span> item(s) are below threshold. Request restock from HQ.
+          <button class="btn btn-hq btn-sm" style="margin-left:auto" onclick="showPage('restock', document.querySelector('[onclick*=restock]'))">Request Restock →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ PLACE ORDER ═══════════ -->
+    <div class="page" id="page-orders">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Place Customer Order</div>
+          <div class="page-subtitle">Mombasa Branch — New Transaction</div>
+        </div>
+      </div>
+
+      <!-- Steps -->
+      <div class="order-steps" id="orderSteps">
+        <div class="order-step active" id="step1">
+          <div class="step-circle">1</div>
+          <div class="step-label">Select Drink</div>
+        </div>
+        <div class="order-step" id="step2">
+          <div class="step-circle">2</div>
+          <div class="step-label">Customer</div>
+        </div>
+        <div class="order-step" id="step3">
+          <div class="step-circle">3</div>
+          <div class="step-label">Confirm</div>
+        </div>
+        <div class="order-step" id="step4">
+          <div class="step-circle">4</div>
+          <div class="step-label">Done</div>
+        </div>
+      </div>
+
+      <!-- Step 1: Drink Selection -->
+      <div id="orderStep1">
+        <div class="grid-2">
+          <div class="table-wrap">
+            <div class="table-header">
+              <div class="table-title">Available Drinks</div>
+              <div style="font-size:11px;color:var(--text-muted)">Mombasa Stock</div>
+            </div>
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Drink</th><th>Price (Ksh)</th><th>Action</th></tr>
+              </thead>
+              <tbody id="drinksTableBody">
+                <tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted)">Loading drinks...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="table-wrap">
+            <div class="table-header">
+              <div class="table-title">Current Order</div>
+              <div style="font-size:11px;color:var(--text-muted)">Cart</div>
+            </div>
+            <div id="orderCart">
+              <!-- Cart empty message or items -->
+              <div style="padding:24px;text-align:center;color:var(--text-muted)">Cart is empty</div>
+            </div>
+            <div style="padding:16px; border-top:1px solid var(--border)">
+               <button class="btn btn-gold" style="width:100%" onclick="proceedToStep2()">Continue to Customer →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Customer -->
+      <div id="orderStep2" style="display:none">
+        <div class="table-wrap" style="padding:24px">
+          <div class="form-group">
+            <label class="form-label">Customer Name</label>
+            <input class="form-control" id="custName" placeholder="e.g. John Otieno" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number (07... or 01...)</label>
+            <input class="form-control" id="custPhone" placeholder="e.g. 0712345678" />
+          </div>
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <button class="btn btn-gold" onclick="proceedToStep3()">Continue → Confirm</button>
+            <button class="btn btn-outline" onclick="lookupCustomer()">Look Up Existing</button>
+            <button class="btn btn-outline" onclick="goToStep(1)">← Back</button>
+          </div>
+          <div id="custFound" style="display:none;margin-top:14px"></div>
+        </div>
+      </div>
+
+      <!-- Step 3: Quantity & Confirm -->
+      <div id="orderStep3" style="display:none">
+        <div class="table-wrap" style="padding:24px">
+          <div id="orderSummaryCard"></div>
+          <div style="display:flex;gap:10px;margin-top:18px">
+            <button class="btn btn-gold" id="confirmOrderBtn" onclick="confirmOrder()">✔ Place Order</button>
+            <button class="btn btn-outline" onclick="goToStep(2)">← Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Receipt -->
+      <div id="orderStep4" style="display:none">
+        <div id="receiptContainer"></div>
+        <div style="margin-top:16px;display:flex;gap:10px">
+          <button class="btn btn-gold" onclick="resetOrder()">+ New Order</button>
+          <button class="btn btn-outline" onclick="showPage('dashboard', document.querySelector('[onclick*=dashboard]'))">← Dashboard</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ STOCK ═══════════ -->
+    <div class="page" id="page-stock">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Stock Levels</div>
+          <div class="page-subtitle">Mombasa Branch — Current Inventory</div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-outline btn-sm" onclick="loadStock()">↺ Refresh</button>
+          <button class="btn btn-hq btn-sm" onclick="showPage('restock', document.querySelector('[onclick*=restock]'))">Request Restock →</button>
+        </div>
+      </div>
+
+      <div class="restock-banner">
+        <div class="restock-icon">🔒</div>
+        <div class="restock-text">
+          <h4>Restocking is HQ-Controlled</h4>
+          <p>Stock can only be replenished by the Nairobi Headquarters. Use "Restock Request" to send a formal request to HQ.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-title">Inventory</div>
+          <div id="stockSummaryLabel" style="font-size:11px;color:var(--text-muted)">Loading...</div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Drink</th><th>In Stock</th><th>Min. Threshold</th><th>Level</th><th>Status</th></tr>
+          </thead>
+          <tbody id="stockTableBody">
+            <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">Loading stock data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════ REPORTS (HQ) ═══════════ -->
+    <div class="page" id="page-reports">
+      <div class="page-header">
+        <div>
+          <div class="page-title">HQ Reports</div>
+          <div class="page-subtitle">Fetched from Nairobi Headquarters — requires HQ connection</div>
+        </div>
+      </div>
+
+      <div id="reportsHQWarning" class="alert alert-warn" style="display:none">
+        ⚠️ HQ not connected. Reports require an active connection to Nairobi HQ.
+        <button class="btn btn-hq btn-sm" style="margin-left:auto" onclick="openHQModal()">Connect →</button>
+      </div>
+
+      <div id="reportsList">
+        <div class="report-card" onclick="fetchReport('customer_orders')">
+          <div class="report-card-left">
+            <div class="report-icon-box" style="background:rgba(255,195,0,0.1)">📋</div>
+            <div>
+              <div class="report-name">Customer Orders Report</div>
+              <div class="report-desc">All orders placed at Mombasa branch with customer details</div>
+            </div>
+          </div>
+          <span style="color:var(--text-muted)">→</span>
+        </div>
+        <div class="report-card" onclick="fetchReport('orders_per_branch')">
+          <div class="report-card-left">
+            <div class="report-icon-box" style="background:rgba(59,158,255,0.1)">🏪</div>
+            <div>
+              <div class="report-name">Orders Per Branch</div>
+              <div class="report-desc">Compare order volumes across all branches (from HQ)</div>
+            </div>
+          </div>
+          <span style="color:var(--text-muted)">→</span>
+        </div>
+        <div class="report-card" onclick="fetchReport('revenue_per_branch')">
+          <div class="report-card-left">
+            <div class="report-icon-box" style="background:rgba(46,204,113,0.1)">💹</div>
+            <div>
+              <div class="report-name">Revenue Per Branch</div>
+              <div class="report-desc">Revenue breakdown by branch including Mombasa</div>
+            </div>
+          </div>
+          <span style="color:var(--text-muted)">→</span>
+        </div>
+        <div class="report-card" onclick="fetchReport('total_revenue')">
+          <div class="report-card-left">
+            <div class="report-icon-box" style="background:rgba(255,195,0,0.1)">💰</div>
+            <div>
+              <div class="report-name">Grand Total Revenue</div>
+              <div class="report-desc">Network-wide total revenue across all branches</div>
+            </div>
+          </div>
+          <span style="color:var(--text-muted)">→</span>
+        </div>
+        <div class="report-card" onclick="fetchReport('low_stock_alert')">
+          <div class="report-card-left">
+            <div class="report-icon-box" style="background:rgba(255,75,75,0.1)">⚠️</div>
+            <div>
+              <div class="report-name">Low Stock Alert Report</div>
+              <div class="report-desc">All branches reporting below-threshold stock levels</div>
+            </div>
+          </div>
+          <span style="color:var(--text-muted)">→</span>
+        </div>
+      </div>
+
+      <!-- Report Output -->
+      <div id="reportOutput" style="display:none;margin-top:20px">
+        <div class="table-wrap">
+          <div class="table-header">
+            <div class="table-title" id="reportOutputTitle">Report</div>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('reportOutput').style.display='none'">✕ Close</button>
+          </div>
+          <div id="reportOutputBody" style="padding:20px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ RESTOCK REQUEST ═══════════ -->
+    <div class="page" id="page-restock">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Restock Request</div>
+          <div class="page-subtitle">Send restocking request to Nairobi HQ — requires HQ connection</div>
+        </div>
+      </div>
+
+      <div class="restock-banner">
+        <div class="restock-icon">🏛️</div>
+        <div class="restock-text">
+          <h4>HQ-Only Operation</h4>
+          <p>Per company policy, physical restocking is authorized and executed exclusively by the Nairobi Headquarters. This form sends a formal request via RMI to HQ for processing.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="table-wrap" style="padding:24px">
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:18px">New Restock Request</div>
+          <div class="form-group">
+            <label class="form-label">Drink / Product</label>
+            <select class="form-control" id="restockDrink">
+              <option value="">— Select a drink —</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Current Stock</label>
+              <input class="form-control" id="restockCurrent" disabled placeholder="Auto-filled" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Requested Quantity</label>
+              <input class="form-control" id="restockQty" type="number" min="1" placeholder="e.g. 50" />
+            </div>
+          </div>
+          <div class="form-group">
+            <button class="btn btn-outline" style="width:100%" onclick="addToRestockBatch()">+ Add to Batch</button>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:18px">
+            <div class="table-header"><div class="table-title">Current Batch</div></div>
+            <div id="restockBatchList">
+              <div style="padding:16px;text-align:center;color:var(--text-muted);font-size:11px">Batch is empty</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <select class="form-control" id="restockPriority">
+              <option value="normal">Normal</option>
+              <option value="urgent">Urgent</option>
+              <option value="critical">Critical — Branch may run out today</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Notes to HQ (optional)</label>
+            <textarea class="form-control" id="restockNote" rows="3" placeholder="Additional context for HQ..."></textarea>
+          </div>
+          <button class="btn btn-hq" onclick="sendRestockRequest()">📡 Send Batch to HQ</button>
+        </div>
+
+        <div>
+          <!-- Low stock items for quick request -->
+          <div class="table-wrap">
+            <div class="table-header">
+              <div class="table-title">Low Stock Items</div>
+              <div style="font-size:11px;color:var(--text-muted)">Below threshold</div>
+            </div>
+            <table>
+              <thead><tr><th>Drink</th><th>Stock</th><th>Min</th><th>Action</th></tr></thead>
+              <tbody id="restockLowBody">
+                <tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text-muted)">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Request history -->
+          <div class="table-wrap" style="margin-top:16px">
+            <div class="table-header"><div class="table-title">Request History</div></div>
+            <div id="restockHistory" style="padding:16px">
+              <div style="color:var(--text-muted);font-size:12px;text-align:center">No requests sent this session</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ CUSTOMERS ═══════════ -->
+    <div class="page" id="page-customers">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Customers</div>
+          <div class="page-subtitle">Mombasa Branch — Customer Registry</div>
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="openAddCustomer()">+ Add Customer</button>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-title">Customer List</div>
+          <input class="form-control" id="custSearch" placeholder="Search by name or phone..." style="width:220px;height:32px;padding:6px 12px;font-size:11px" oninput="filterCustomers()" />
+        </div>
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Orders</th><th>Total Spent</th><th>Last Order</th></tr></thead>
+          <tbody id="customersBody">
+            <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">Loading customers...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    <!-- ═══════════ PROFILE ═══════════ -->
+    <div class="page" id="page-profile">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Branch Operator Profile</div>
+          <div class="page-subtitle">Security Clearance: LEVEL 2 (Branch Admin)</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="stat-card" style="--accent:var(--gold); display: flex; align-items: center; gap: 20px;">
+          <div class="user-avatar" style="width: 80px; height: 80px; font-size: 32px;">KI</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif; font-size: 20px; font-weight: 800;">Koech Ibrahim</div>
+            <div style="color:var(--text-muted); font-size: 13px;">Branch Operator — Mombasa Central</div>
+          </div>
+        </div>
+
+        <div class="stat-card" style="--accent:var(--blue)">
+          <div class="stat-label">System Access</div>
+          <div style="font-size: 14px; margin-bottom: 8px;">✦ Branch POS Terminal #001</div>
+          <div style="font-size: 14px; margin-bottom: 8px;">✦ Inventory Management</div>
+          <div style="font-size: 14px; margin-bottom: 8px;">✦ HQ Uplink Authorization</div>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top: 24px;">
+        <div class="table-header"><div class="table-title">Employment Information</div></div>
+        <div style="padding: 24px;">
+          <div class="receipt-row"><span>Position</span><span>Senior Branch Operator</span></div>
+          <div class="receipt-row"><span>Branch</span><span>Mombasa Central</span></div>
+          <div class="receipt-row"><span>ID Number</span><span>TRM-MB-772</span></div>
+          <div class="receipt-row"><span>Shift</span><span>Day Sector (08:00 - 18:00)</span></div>
+          <div class="receipt-row"><span>Last Login</span><span id="startTime">Loading...</span></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══════════ HQ CONNECTION MODAL ═══════════ -->
+<div class="modal-overlay" id="hqModal">
+  <div class="modal hq-modal" style="width:560px">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--blue)">🔗 Nairobi HQ Connection</div>
+      <button class="modal-close" onclick="closeHQModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="hq-connect-status idle" id="hqConnectStatus">
+        Not connected to HQ. Configure RMI settings below.
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">HQ Host / IP Address</label>
+        <input class="form-control" id="hqHost" value="localhost" placeholder="e.g. 192.168.1.100 or hq.drinkflow.co.ke" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">RMI Port</label>
+          <input class="form-control" id="hqPort" value="1099" type="number" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Service Name</label>
+          <input class="form-control" id="hqService" value="HQService" />
+        </div>
+      </div>
+
+      <div class="sep"></div>
+
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;letter-spacing:0.5px">CONNECTION LOG</div>
+      <div class="log-terminal" id="hqLogTerminal">
+        <div class="log-line"><span class="log-time">[INIT]</span> DrinkFlow Mombasa Branch started.</div>
+        <div class="log-line"><span class="log-time">[RMI]</span>  Awaiting HQ connection configuration...</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeHQModal()">Cancel</button>
+      <button class="btn btn-danger btn-sm" onclick="disconnectHQ()" id="disconnectBtn" style="display:none">Disconnect</button>
+      <button class="btn btn-hq" onclick="connectToHQ()" id="connectBtn">Connect to HQ →</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const STATE = {
+  hqConnected: false,
+  hqHost: 'localhost',
+  hqPort: 1099,
+  drinks: [
+    { id: 1, name: 'Fanta 500ml', price: 80 },
+    { id: 2, name: 'Fanta 1L', price: 130 },
+    { id: 3, name: 'Coca Cola 500ml', price: 80 },
+    { id: 4, name: 'Coca Cola 1L', price: 130 },
+    { id: 5, name: 'Sprite 500ml', price: 80 },
+    { id: 6, name: 'Sprite 1L', price: 130 }
+  ],
+  stock: [
+    { drinkId: 1, name: 'Fanta 500ml', qty: 100, min: 10 },
+    { drinkId: 2, name: 'Fanta 1L', qty: 100, min: 10 },
+    { drinkId: 3, name: 'Coca Cola 500ml', qty: 100, min: 10 },
+    { drinkId: 4, name: 'Coca Cola 1L', qty: 100, min: 10 },
+    { drinkId: 5, name: 'Sprite 500ml', qty: 100, min: 10 },
+    { drinkId: 6, name: 'Sprite 1L', qty: 100, min: 10 }
+  ],
+  orders: [],
+  customers: [],
+  restockHistory: [],
+  currentOrder: { customer: null, drinks: [], step: 1 },
+  todayRevenue: 0,
+  todayOrders: 0,
+};
+
+// ── Demo Data (simulates what MySQL backend returns) ──
+async function fetchInventory() {
+  try {
+    const res = await fetch('/api/inventory');
+    const data = await res.json();
+    
+    // Map API data to our STATE
+    STATE.drinks = data.map(d => ({ id: d.id, name: d.name, price: d.price }));
+    STATE.stock = data.map(d => ({ drinkId: d.id, name: d.name, qty: d.qty, min: d.threshold }));
+    
+  } catch (err) {
+    console.error('Fetch error:', err);
+    toast('Could not fetch inventory from bridge - using fallback', 'error');
+  } finally {
+    initUI();
+    renderDashboard();
+    renderStockTable();
+    loadDrinksTable();
+    loadRestockPage();
+  }
+}
+
+function initUI() {
+  // Populate restock dropdown
+  const sel = document.getElementById('restockDrink');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">-- Select Drink --</option>';
+  STATE.drinks.forEach(d => {
+    const op = document.createElement('option');
+    op.value = d.id; op.textContent = d.name;
+    sel.appendChild(op);
+  });
+
+  sel.addEventListener('change', () => {
+    const s = STATE.stock.find(x => x.drinkId == sel.value);
+    document.getElementById('restockCurrent').value = s ? s.qty + ' units' : '';
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+
+  // Page-specific loads
+  if (id === 'stock') loadStock();
+  if (id === 'reports') checkHQForReports();
+  if (id === 'restock') loadRestockPage();
+  if (id === 'customers') renderCustomers();
+  if (id === 'orders') { resetOrder(); loadDrinksTable(); }
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'profile') { /* no special load needed */ }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════════
+function startClock() {
+  const tick = () => {
+    const now = new Date();
+    document.getElementById('clockDisplay').textContent =
+      now.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  };
+  tick(); setInterval(tick, 1000);
+  document.getElementById('startTime').textContent = new Date().toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' });
+}
+
+// ═══════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════
+function renderDashboard() {
+  document.getElementById('stat-orders').textContent = STATE.todayOrders;
+  document.getElementById('stat-orders-sub').textContent = STATE.todayOrders > 0 ? 'Orders placed today' : 'No orders today';
+  document.getElementById('stat-revenue').textContent = 'Ksh ' + STATE.todayRevenue.toLocaleString();
+  document.getElementById('stat-revenue-sub').textContent = 'Mombasa branch';
+
+  const lowItems = STATE.stock.filter(s => s.qty < s.min);
+  document.getElementById('stat-low').textContent = lowItems.length;
+  document.getElementById('stat-sku').textContent = STATE.stock.length;
+  document.getElementById('stat-sku-sub').textContent = STATE.stock.filter(s => s.qty > 0).length + ' with stock';
+
+  // Low stock badge
+  const badge = document.getElementById('lowStockBadge');
+  if (lowItems.length > 0) {
+    badge.style.display = 'inline';
+    badge.textContent = lowItems.length;
+    document.getElementById('lowStockAlert').style.display = 'flex';
+    document.getElementById('lowStockItems').textContent = lowItems.length;
+  } else {
+    badge.style.display = 'none';
+    document.getElementById('lowStockAlert').style.display = 'none';
+  }
+
+  // Recent orders table
+  const tbody = document.getElementById('recentOrdersBody');
+  if (STATE.orders.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">No orders yet today</td></tr>';
+  } else {
+    tbody.innerHTML = STATE.orders.slice(-5).reverse().map(o =>
+      `<tr>
+        <td style="color:var(--gold)">#${o.id}</td>
+        <td>${o.customer}</td>
+        <td>${o.drink}</td>
+        <td style="color:var(--green)">Ksh ${o.total.toLocaleString()}</td>
+        <td><span class="badge badge-ok">✓ Done</span></td>
+      </tr>`
+    ).join('');
+  }
+}
+
+function refreshDashboard() {
+  toast('Dashboard refreshed', 'success');
+  renderDashboard();
+}
+
+// ═══════════════════════════════════════════════════════════
+// STOCK
+// ═══════════════════════════════════════════════════════════
+function loadStock() {
+  const tbody = document.getElementById('stockTableBody');
+  const low = STATE.stock.filter(s => s.qty < s.min);
+  document.getElementById('stockSummaryLabel').textContent =
+    `${STATE.stock.length} items — ${low.length} low`;
+
+  tbody.innerHTML = STATE.stock.map(s => {
+    const pct = Math.min(100, Math.round((s.qty / Math.max(s.min * 2, 1)) * 100));
+    const statusBadge = s.qty === 0 ? '<span class="badge badge-low">OUT</span>'
+      : s.qty < s.min ? '<span class="badge badge-low">LOW</span>'
+      : s.qty < s.min * 1.5 ? '<span class="badge badge-warn">OK</span>'
+      : '<span class="badge badge-ok">GOOD</span>';
+    const barColor = s.qty === 0 ? 'var(--red)' : s.qty < s.min ? 'var(--red)' : s.qty < s.min * 1.5 ? 'var(--gold)' : 'var(--green)';
+
+    return `<tr>
+      <td style="color:var(--text-muted)">#${s.drinkId}</td>
+      <td style="color:var(--text)">${s.name}</td>
+      <td><strong>${s.qty}</strong></td>
+      <td>${s.min}</td>
+      <td>
+        <div class="stock-bar">
+          <div class="stock-fill" style="width:${pct}%;background:${barColor}"></div>
+        </div>
+      </td>
+      <td>${statusBadge}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// ORDER FLOW
+// ═══════════════════════════════════════════════════════════
+let selectedDrink = null;
+
+function resetOrder() {
+  STATE.currentOrder = { customer: null, drinks: [], step: 1 };
+  document.getElementById('custName').value = '';
+  document.getElementById('custPhone').value = '';
+  document.getElementById('custFound').style.display = 'none';
+  renderOrderCart();
+  goToStep(1);
+}
+
+function goToStep(n) {
+  [1,2,3,4].forEach(i => {
+    document.getElementById('orderStep'+i).style.display = i === n ? 'block' : 'none';
+    const s = document.getElementById('step'+i);
+    s.className = 'order-step' + (i < n ? ' done' : i === n ? ' active' : '');
+  });
+}
+
+function proceedToStep2() {
+  if (STATE.currentOrder.drinks.length === 0) {
+    toast('Cart is empty. Please add drinks to proceed.', 'error');
+    return;
+  }
+  goToStep(2);
+}
+
+function proceedToStep3() {
+  const name = document.getElementById('custName').value.trim();
+  const phone = document.getElementById('custPhone').value.trim();
+  if (!name) { toast('Please enter customer name', 'error'); return; }
+  
+  const phoneRegex = /^(07|01)\d{8}$/;
+  if (!phoneRegex.test(phone)) {
+    toast('Phone number must start with 07 or 01 and contain exactly 10 digits', 'error');
+    return;
+  }
+  
+  STATE.currentOrder.customer = { name, phone };
+  
+  let grandTotal = 0;
+  let itemsHTML = STATE.currentOrder.drinks.map(d => {
+    grandTotal += (d.price * d.qty);
+    return `<div class="receipt-row"><span>${d.name} <span style="font-size:10px;color:var(--text-muted)">(x${d.qty})</span></span><span>Ksh ${(d.price * d.qty).toLocaleString()}</span></div>`;
+  }).join('');
+  
+  document.getElementById('orderSummaryCard').innerHTML = `
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:12px">Order Summary</div>
+    <div class="receipt" style="margin-bottom:0">
+      <div class="receipt-row"><span>Customer</span><strong>${name}</strong></div>
+      <div class="receipt-row"><span>Phone</span><span>${phone}</span></div>
+      <div class="sep" style="margin:8px 0"></div>
+      ${itemsHTML}
+      <div class="receipt-row total"><span>GRAND TOTAL</span><strong style="color:var(--gold)">Ksh ${grandTotal.toLocaleString()}</strong></div>
+    </div>
+  `;
+  goToStep(3);
+}
+
+function lookupCustomer() {
+  const phone = document.getElementById('custPhone').value.trim();
+  const found = STATE.customers.find(c => c.phone === phone || c.name.toLowerCase().includes(document.getElementById('custName').value.toLowerCase()));
+  const box = document.getElementById('custFound');
+  if (found) {
+    box.style.display = 'block';
+    box.innerHTML = `<div class="alert alert-success">✔ Found: <strong>${found.name}</strong> | ${found.phone} | ${found.orders} orders | Ksh ${found.spent.toLocaleString()} total</div>`;
+    document.getElementById('custName').value = found.name;
+    document.getElementById('custPhone').value = found.phone;
+  } else {
+    box.style.display = 'block';
+    box.innerHTML = `<div class="alert alert-info">ℹ New customer — will be registered on order placement.</div>`;
+  }
+}
+
+function loadDrinksTable() {
+  const tbody = document.getElementById('drinksTableBody');
+  tbody.innerHTML = STATE.drinks.map(d => {
+    const stock = STATE.stock.find(s => s.drinkId === d.id);
+    const qty = stock ? stock.qty : 0;
+    const available = qty > 0;
+    
+    let emoji = '🥤';
+    let lowerName = d.name.toLowerCase();
+    if (lowerName.includes('fanta')) emoji = '🍊';
+    else if (lowerName.includes('sprite')) emoji = '🍋';
+    else if (lowerName.includes('coca cola') || lowerName.includes('coke')) emoji = '🥤';
+    
+    return `<tr style="opacity:${available ? 1 : 0.4}">
+      <td style="color:var(--gold)">#${d.id}</td>
+      <td style="color:var(--text)">${emoji} ${d.name} <div style="font-size:9px;color:var(--text-muted)">Stk: ${qty}</div></td>
+      <td>Ksh ${d.price.toLocaleString()}</td>
+      <td>${available
+        ? `<div style="display:flex;gap:4px"><input type="number" id="qtyOrd-${d.id}" value="1" min="1" max="${qty}" style="width:40px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:4px"><button class="btn btn-gold btn-sm" onclick="addDrinkToOrder(${d.id})">+</button></div>`
+        : `<span class="badge badge-low">OUT</span>`}</td>
+    </tr>`;
+  }).join('');
+}
+
+function addDrinkToOrder(id) {
+  const stock = STATE.stock.find(s => s.drinkId === id);
+  const drink = STATE.drinks.find(d => d.id === id);
+  const qtyInput = document.getElementById('qtyOrd-' + id);
+  const qty = parseInt(qtyInput ? qtyInput.value : 1) || 1;
+  
+  if (qty > stock.qty) {
+    toast(`Only ${stock.qty} units available`, 'error');
+    return;
+  }
+  
+  const existing = STATE.currentOrder.drinks.find(d => d.id === id);
+  if (existing) {
+    if (existing.qty + qty > stock.qty) {
+      toast('Cannot exceed available stock', 'error');
+      return;
+    }
+    existing.qty += qty;
+  } else {
+    STATE.currentOrder.drinks.push({ ...drink, qty });
+  }
+  
+  toast(`Added ${drink.name} (x${qty})`, 'success');
+  if (qtyInput) qtyInput.value = "1";
+  renderOrderCart();
+}
+
+function removeDrinkFromOrder(index) {
+  STATE.currentOrder.drinks.splice(index, 1);
+  renderOrderCart();
+}
+
+function renderOrderCart() {
+  const container = document.getElementById('orderCart');
+  const drinks = STATE.currentOrder.drinks;
+  if (drinks.length === 0) {
+    container.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted)">Cart is empty</div>';
+    return;
+  }
+  
+  container.innerHTML = drinks.map((d, index) => `
+    <div style="padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.03); display:flex; justify-content:space-between">
+      <div>
+        <div style="color:var(--text)">${d.name}</div>
+        <div style="font-size:10px;color:var(--text-muted)">Ksh ${d.price.toLocaleString()} × ${d.qty}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="color:var(--green);margin-bottom:4px">Ksh ${(d.price * d.qty).toLocaleString()}</div>
+        <button class="btn btn-outline btn-sm" style="padding:2px 6px;font-size:9px" onclick="removeDrinkFromOrder(${index})">Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function confirmOrder() {
+  const drinks = STATE.currentOrder.drinks;
+  if (drinks.length === 0) { toast('Cart is empty', 'error'); return; }
+  
+  const cust = STATE.currentOrder.customer;
+  btnText('confirmOrderBtn', 'Processing...');
+
+  try {
+    const promises = drinks.map(d => fetch('/api/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: cust.name,
+        phone: cust.phone,
+        drinkId: d.id,
+        qty: d.qty
+      })
+    }));
+    
+    const responses = await Promise.all(promises);
+    const results = await Promise.all(responses.map(res => res.json()));
+    
+    // Evaluate if all succeeded
+    const failed = results.filter(r => r.status !== 'success');
+    if (failed.length > 0) {
+       toast('Some items failed: ' + failed[0].message, 'error');
+    }
+    
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 19).replace('T', ' ');
+    
+    let receiptItemsHTML = '';
+    let grandTotal = 0;
+    
+    drinks.forEach((d, i) => {
+       const res = results[i];
+       if (res && res.status === 'success') {
+          const total = d.qty * d.price;
+          grandTotal += total;
+          
+          const stockItem = STATE.stock.find(s => s.drinkId === d.id);
+          if (stockItem) stockItem.qty -= d.qty;
+          
+          const order = { id: 'ORD-' + res.orderId, customer: cust.name, drink: d.name, qty: d.qty, total, time: now.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' }) };
+          STATE.orders.push(order);
+          STATE.todayOrders++;
+          STATE.todayRevenue += total;
+          
+          receiptItemsHTML += `<div class="receipt-row"><span>${d.name} (x${d.qty})</span><span>Ksh ${total.toLocaleString()}</span></div>`;
+          addActivity(`Order ORD-${res.orderId} — Web Uplink — Ksh ${total.toLocaleString()}`, 'var(--gold)');
+       }
+    });
+
+    document.getElementById('receiptContainer').innerHTML = `
+      <div class="receipt">
+        <div class="receipt-header">
+          <div class="receipt-title">DrinkFlow ✦</div>
+          <div style="font-size:11px;color:var(--text-muted)">Mombasa Branch — Official Receipt</div>
+        </div>
+        <div class="receipt-success">✔ ORDER PLACED SUCCESSFULLY!</div>
+        <div class="sep" style="margin:12px 0"></div>
+        <div class="receipt-row"><span>Customer</span><span>${cust.name}</span></div>
+        <div class="sep" style="margin:8px 0"></div>
+        ${receiptItemsHTML}
+        <div class="receipt-row total"><span>FINAL TOTAL</span><strong>Ksh ${grandTotal.toLocaleString()}</strong></div>
+        <div class="receipt-row"><span>Status</span><span style="color:var(--green)">✔ Recorded in Terminal</span></div>
+        <div class="receipt-row"><span>Date</span><span>${dateStr}</span></div>
+      </div>
+    `;
+    goToStep(4);
+    toast('Order placed & logged!', 'success');
+    renderDashboard();
+    
+  } catch (err) {
+    console.error('Order error:', err);
+    toast('Bridge communication error', 'error');
+  } finally {
+    btnText('confirmOrderBtn', '✔ Place Order');
+  }
+}
+
+function btnText(id, text) {
+  const b = document.getElementById(id);
+  if (b) b.textContent = text;
+}
+
+// ═══════════════════════════════════════════════════════════
+// HQ CONNECTION
+// ═══════════════════════════════════════════════════════════
+function openHQModal() {
+  document.getElementById('hqModal').classList.add('open');
+}
+function closeHQModal() {
+  document.getElementById('hqModal').classList.remove('open');
+}
+
+function connectToHQ() {
+  const host = document.getElementById('hqHost').value.trim();
+  const port = document.getElementById('hqPort').value;
+  const service = document.getElementById('hqService').value.trim();
+
+  const status = document.getElementById('hqConnectStatus');
+  status.className = 'hq-connect-status connecting';
+  status.textContent = `Connecting to ${host}:${port} via Java RMI...`;
+
+  document.getElementById('connectBtn').disabled = true;
+
+  addLog(`[RMI]  Locating registry at ${host}:${port}...`, 'info');
+
+  setTimeout(() => {
+    addLog(`[RMI]  Looking up service: ${service}`, 'info');
+  }, 600);
+
+  setTimeout(() => {
+    // Simulate connection (in production this would call your Java RMI bridge / REST adapter)
+    const success = host.length > 0 && port > 0;
+    if (success) {
+      addLog(`[RMI]  Connected to HQServer at ${host}:${port}`, 'ok');
+      addLog(`[SVC]  HQService bound. Branch: Mombasa`, 'ok');
+      addLog(`[AUTH] Handshake complete.`, 'ok');
+
+      STATE.hqConnected = true;
+      STATE.hqHost = host;
+      STATE.hqPort = port;
+
+      status.className = 'hq-connect-status success';
+      status.textContent = `✔ Connected to HQ at ${host}:${port} — HQService active`;
+
+      document.getElementById('hqDot').classList.add('connected');
+      document.getElementById('hqLabel').textContent = `HQ: ${host}`;
+      document.getElementById('connectBtn').style.display = 'none';
+      document.getElementById('disconnectBtn').style.display = 'inline-flex';
+
+      addActivity(`HQ Connection established — ${host}`, 'var(--blue)');
+      toast('Connected to Nairobi HQ', 'success');
+
+      setTimeout(closeHQModal, 1500);
+    } else {
+      addLog(`[ERR]  Cannot reach HQ: Connection refused`, 'err');
+      status.className = 'hq-connect-status error';
+      status.textContent = `✕ Cannot connect to HQ at ${host}:${port}. Reports and remote recording unavailable.`;
+      document.getElementById('connectBtn').disabled = false;
+      toast('HQ connection failed', 'error');
+    }
+  }, 1800);
+}
+
+function disconnectHQ() {
+  STATE.hqConnected = false;
+  document.getElementById('hqDot').classList.remove('connected');
+  document.getElementById('hqLabel').textContent = 'HQ: Not Connected';
+  document.getElementById('connectBtn').style.display = 'inline-flex';
+  document.getElementById('connectBtn').disabled = false;
+  document.getElementById('disconnectBtn').style.display = 'none';
+  const status = document.getElementById('hqConnectStatus');
+  status.className = 'hq-connect-status idle';
+  status.textContent = 'Disconnected from HQ.';
+  addLog(`[RMI]  Disconnected from HQ.`, 'err');
+  addActivity('HQ Connection closed', 'var(--text-muted)');
+  toast('Disconnected from HQ', 'info');
+  closeHQModal();
+}
+
+function addLog(text, type) {
+  const term = document.getElementById('hqLogTerminal');
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  const now = new Date().toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  line.innerHTML = `<span class="log-time">[${now}]</span> <span class="${type ? 'log-' + type : ''}">${text}</span>`;
+  term.appendChild(line);
+  term.scrollTop = term.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════════════════
+// REPORTS
+// ═══════════════════════════════════════════════════════════
+function checkHQForReports() {
+  document.getElementById('reportsHQWarning').style.display = STATE.hqConnected ? 'none' : 'flex';
+}
+
+function fetchReport(type) {
+  if (!STATE.hqConnected) {
+    toast('Connect to HQ first to fetch reports', 'error');
+    openHQModal();
+    return;
+  }
+
+  const titles = {
+    customer_orders: 'Customer Orders Report',
+    orders_per_branch: 'Orders Per Branch',
+    revenue_per_branch: 'Revenue Per Branch',
+    total_revenue: 'Grand Total Revenue',
+    low_stock_alert: 'Low Stock Alert Report',
+  };
+
+  const out = document.getElementById('reportOutput');
+  const body = document.getElementById('reportOutputBody');
+  document.getElementById('reportOutputTitle').textContent = `${titles[type]} — via HQ`;
+  body.innerHTML = '<div class="skeleton" style="height:20px;margin-bottom:8px"></div><div class="skeleton" style="height:20px;width:70%;margin-bottom:8px"></div><div class="skeleton" style="height:20px;width:85%"></div>';
+  out.style.display = 'block';
+  out.scrollIntoView({ behavior: 'smooth' });
+
+  setTimeout(() => {
+    body.innerHTML = generateReportHTML(type);
+    toast('Report fetched from HQ', 'success');
+  }, 900);
+}
+
+function generateReportHTML(type) {
+  if (type === 'customer_orders') {
+    return `<table style="width:100%"><thead><tr><th>Order #</th><th>Customer</th><th>Phone</th><th>Drink</th><th>Qty</th><th>Total</th><th>Time</th></tr></thead><tbody>
+      ${STATE.orders.map(o => `<tr><td style="color:var(--gold)">#${o.id}</td><td>${o.customer}</td><td>—</td><td>${o.drink}</td><td>${o.qty}</td><td style="color:var(--green)">Ksh ${o.total.toLocaleString()}</td><td>${o.time}</td></tr>`).join('')}
+    </tbody></table>`;
+  }
+  if (type === 'orders_per_branch') {
+    const branches = [
+      { name: 'Mombasa', orders: STATE.todayOrders },
+      { name: 'Nairobi HQ', orders: 28 },
+      { name: 'Mombasa', orders: 14 },
+      { name: 'Nakuru', orders: 9 },
+    ];
+    return `<table style="width:100%"><thead><tr><th>Branch</th><th>Orders Today</th><th>% of Total</th></tr></thead><tbody>
+      ${branches.map(b => {
+        const total = branches.reduce((s, x) => s + x.orders, 0);
+        const pct = ((b.orders / total) * 100).toFixed(1);
+        return `<tr><td>${b.name === 'Mombasa' ? `<span class="badge badge-ok">${b.name}</span>` : b.name}</td><td>${b.orders}</td><td>${pct}%</td></tr>`;
+      }).join('')}
+    </tbody></table>`;
+  }
+  if (type === 'revenue_per_branch') {
+    const branches = [
+      { name: 'Mombasa', rev: STATE.todayRevenue },
+      { name: 'Nairobi HQ', rev: 84500 },
+      { name: 'Mombasa', rev: 32000 },
+      { name: 'Nakuru', rev: 19800 },
+    ];
+    return `<table style="width:100%"><thead><tr><th>Branch</th><th>Revenue (Ksh)</th></tr></thead><tbody>
+      ${branches.map(b => `<tr><td>${b.name === 'Mombasa' ? `<span class="badge badge-ok">${b.name}</span>` : b.name}</td><td style="color:var(--green)">Ksh ${b.rev.toLocaleString()}</td></tr>`).join('')}
+    </tbody></table>`;
+  }
+  if (type === 'total_revenue') {
+    const total = STATE.todayRevenue + 84500 + 32000 + 19800;
+    return `<div style="text-align:center;padding:24px">
+      <div style="font-size:11px;letter-spacing:2px;color:var(--text-muted);margin-bottom:8px">NETWORK-WIDE GRAND TOTAL</div>
+      <div style="font-family:'Syne',sans-serif;font-size:40px;font-weight:800;color:var(--gold)">Ksh ${total.toLocaleString()}</div>
+      <div style="color:var(--text-muted);font-size:12px;margin-top:8px">All 4 branches combined — today</div>
+    </div>`;
+  }
+  if (type === 'low_stock_alert') {
+    const low = STATE.stock.filter(s => s.qty < s.min);
+    if (low.length === 0) return '<div style="text-align:center;padding:24px;color:var(--green)">✔ No low stock items at Mombasa branch</div>';
+    return `<table style="width:100%"><thead><tr><th>Drink</th><th>Branch</th><th>In Stock</th><th>Min Threshold</th><th>Status</th></tr></thead><tbody>
+      ${low.map(s => `<tr><td>${s.name}</td><td>Mombasa</td><td style="color:var(--red)">${s.qty}</td><td>${s.min}</td><td><span class="badge badge-low">LOW</span></td></tr>`).join('')}
+    </tbody></table>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// RESTOCK
+// ═══════════════════════════════════════════════════════════
+STATE.restockBatch = [];
+
+function loadRestockPage() {
+  const tbody = document.getElementById('restockLowBody');
+  const low = STATE.stock.filter(s => s.qty < s.min);
+  if (low.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--green)">✔ All stock above threshold</td></tr>';
+  } else {
+    tbody.innerHTML = low.map(s => `
+      <tr>
+        <td>${s.name}</td>
+        <td style="color:var(--red)">${s.qty}</td>
+        <td>${s.min}</td>
+        <td><button class="btn btn-outline btn-sm" onclick="quickRestock(${s.drinkId})">+ Add</button></td>
+      </tr>
+    `).join('');
+  }
+}
+
+function quickRestock(drinkId) {
+  document.getElementById('restockDrink').value = drinkId;
+  document.getElementById('restockDrink').dispatchEvent(new Event('change'));
+  document.getElementById('restockQty').value = 50;
+  addToRestockBatch();
+}
+
+function addToRestockBatch() {
+  const drinkId = document.getElementById('restockDrink').value;
+  const qty = parseInt(document.getElementById('restockQty').value);
+  if (!drinkId) { toast('Please select a drink', 'error'); return; }
+  if (!qty || qty < 1) { toast('Please enter a quantity', 'error'); return; }
+  
+  const drink = STATE.drinks.find(d => d.id == drinkId);
+  STATE.restockBatch.push({ id: drinkId, name: drink.name, qty });
+  
+  document.getElementById('restockDrink').value = '';
+  document.getElementById('restockCurrent').value = '';
+  document.getElementById('restockQty').value = '';
+  renderRestockBatch();
+  toast(`Added ${drink.name} to batch`, 'info');
+}
+
+function renderRestockBatch() {
+  const list = document.getElementById('restockBatchList');
+  if (STATE.restockBatch.length === 0) {
+    list.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:11px">Batch is empty</div>';
+    return;
+  }
+  list.innerHTML = STATE.restockBatch.map((item, index) => `
+    <div style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+       <div style="font-size:12px;color:var(--text)">${item.name} <span style="color:var(--text-muted)">x${item.qty}</span></div>
+       <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:9px" onclick="removeFromRestockBatch(${index})">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeFromRestockBatch(index) {
+  STATE.restockBatch.splice(index, 1);
+  renderRestockBatch();
+}
+
+function sendRestockRequest() {
+  const priority = document.getElementById('restockPriority').value;
+  const note = document.getElementById('restockNote').value;
+
+  if (STATE.restockBatch.length === 0) { toast('Batch is empty', 'error'); return; }
+  if (!STATE.hqConnected) { toast('HQ not connected — request queued locally', 'error'); }
+
+  const now = new Date().toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' });
+  const reqId = 'RST-' + String(STATE.restockHistory.length + 1).padStart(3, '0');
+
+  const itemsText = STATE.restockBatch.map(i => `${i.name} (x${i.qty})`).join(', ');
+  const totalQty = STATE.restockBatch.reduce((sum, i) => sum + i.qty, 0);
+
+  STATE.restockHistory.push({ id: reqId, drink: itemsText, qty: totalQty, priority, time: now, status: STATE.hqConnected ? 'Sent to HQ' : 'Queued (HQ offline)' });
+
+  const hist = document.getElementById('restockHistory');
+  hist.innerHTML = STATE.restockHistory.map(r => `
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11px">
+      <div style="flex:1">
+        <div><span style="color:var(--gold)">#${r.id}</span></div>
+        <div style="margin-top:4px;color:var(--text);line-height:1.4">${r.drink}</div>
+      </div>
+      <div style="text-align:right">
+        <span class="badge ${r.status.includes('Sent') ? 'badge-ok' : 'badge-warn'}">${r.status}</span>
+        <div style="color:var(--text-muted);margin-top:4px">${r.time}</div>
+      </div>
+    </div>
+  `).join('');
+
+  if (STATE.hqConnected) {
+    addLog(`[RMI]  Batch Restock request ${reqId} sent: ${STATE.restockBatch.length} items [${priority.toUpperCase()}]`, 'ok');
+    toast(`Restock request ${reqId} sent to HQ`, 'success');
+    addActivity(`Batch Restock sent to HQ: ${STATE.restockBatch.length} items`, 'var(--blue)');
+  } else {
+    toast(`Request ${reqId} queued (HQ offline)`, 'info');
+  }
+
+  STATE.restockBatch = [];
+  renderRestockBatch();
+  document.getElementById('restockNote').value = '';
+}
+
+// ═══════════════════════════════════════════════════════════
+// CUSTOMERS
+// ═══════════════════════════════════════════════════════════
+function renderCustomers(filter = '') {
+  const tbody = document.getElementById('customersBody');
+  const list = filter
+    ? STATE.customers.filter(c => c.name.toLowerCase().includes(filter) || c.phone.includes(filter))
+    : STATE.customers;
+
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">No customers found</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list.map(c => `
+    <tr>
+      <td style="color:var(--text-muted)">#${c.id}</td>
+      <td style="color:var(--text)">${c.name}</td>
+      <td>${c.phone}</td>
+      <td>${c.orders}</td>
+      <td style="color:var(--green)">Ksh ${c.spent.toLocaleString()}</td>
+      <td style="color:var(--text-muted)">${c.last}</td>
+    </tr>
+  `).join('');
+}
+
+function filterCustomers() {
+  renderCustomers(document.getElementById('custSearch').value.toLowerCase());
+}
+
+function openAddCustomer() {
+  toast('Customer registration happens automatically on first order', 'info');
+}
+
+// ═══════════════════════════════════════════════════════════
+// ACTIVITY LOG
+// ═══════════════════════════════════════════════════════════
+function addActivity(text, color) {
+  const feed = document.getElementById('activityFeed');
+  const now = new Date().toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' });
+  const item = document.createElement('div');
+  item.className = 'activity-item';
+  item.innerHTML = `<div class="activity-dot" style="background:${color}"></div>${text}<div class="activity-time">${now}</div>`;
+  feed.insertBefore(item, feed.firstChild.nextSibling);
+  if (feed.children.length > 10) feed.removeChild(feed.lastChild);
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════
+function toast(msg, type = 'info') {
+  const icons = { success: '✔', error: '✕', info: 'ℹ', warn: '⚠' };
+  const colors = { success: 'var(--green)', error: 'var(--red)', info: 'var(--blue)', warn: 'var(--gold)' };
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span style="color:${colors[type]}">${icons[type] || 'ℹ'}</span>${msg}`;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  startClock();
+  fetchInventory();
+  renderDashboard();
+  renderCustomers();
+
+  // Close modal on overlay click
+  document.getElementById('hqModal').addEventListener('click', function(e) {
+    if (e.target === this) closeHQModal();
+  });
+
+  // Auto-try connect hint
+  setTimeout(() => toast('Connect to Nairobi HQ to enable reports & restock', 'info'), 1500);
+});
+</script>
+</body>
+</html>

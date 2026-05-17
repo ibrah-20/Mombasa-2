@@ -1,0 +1,14 @@
+# Build directory
+bin/
+
+# Compiled Java class files
+*.class
+
+# Log files
+*.log
+
+# Temporary curl output
+curl_output.txt
+
+# OS-specific files
+.DS_Store
